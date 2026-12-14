@@ -39,3 +39,8 @@ venv/
 # Logs y temporales
 *.log
 tmp/
+
+# Audios con derechos de terceros: solo para el prototipo local (ADR 0031).
+# Se excluye la carpeta, no los formatos; una prueba verifica además que ningún audio
+# quede versionado (api/tests/test_audio_local.py).
+invitacion/audio-local/

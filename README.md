@@ -58,6 +58,8 @@ esas variables en `.env`, borra el volumen (`docker compose down -v`) para que e
 
 **Operación (I-10, ADR 0030):** todavía no se despliega. Comandos de la imagen: `purge` (borrado del 5 abr y del 4 jun 2027), `backup` (respaldo cifrado con age a una carpeta o a S3/R2), `listar-respaldos`, `restaurar` y `verificar-restauracion`. Para probar el recorrido real en tu computadora, con proxy, límites y una base propia, sigue `docs/operacion/modo-como-produccion.md`; el despliegue futuro está en `docs/operacion/guia-despliegue.md`.
 
+**Audio (ADR 0031):** los efectos de sonido son solo un prototipo local. Copia los audios a `invitacion/audio-local/` (excluida de git y de Vercel) y abre la invitación en `localhost`; en producción no se descarga ningún audio. Ningún archivo de audio se versiona en este repositorio.
+
 **API pública (I-4):** `POST /api/v1/public/invitation/lookup` y `POST /api/v1/public/invitation/response`, con el token en el cuerpo. Contrato y códigos de error: doc 07.
 
 Tests, linter y formato con un solo comando (levanta solo la DB descartable `db-test`, publicada únicamente

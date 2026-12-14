@@ -24,7 +24,8 @@ def _modulo_rsvp() -> str:
 
 def test_csp_coincide_con_el_script_y_con_api_base() -> None:
     assert csp.csp_actual(HTML) == csp.csp_esperada(HTML)
-    assert f"connect-src {csp.origen_api(HTML)};" in csp.csp_actual(HTML)
+    # Solo el propio origen (audios del prototipo local, ADR 0031) y la API.
+    assert f"connect-src 'self' {csp.origen_api(HTML)};" in csp.csp_actual(HTML)
 
 
 def test_csp_solo_permite_lo_necesario() -> None:

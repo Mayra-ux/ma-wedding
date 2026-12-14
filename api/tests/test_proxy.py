@@ -45,6 +45,15 @@ def test_ip_del_cliente(conexion: str, xff: list[str], saltos: int, esperada: st
     assert ip_del_cliente(conexion, xff, saltos) == esperada
 
 
+def _app(saltos: int):  # noqa: ANN202
+    """App con el reloj de los limitadores congelado: la ventana de 1 h no depende del reloj del
+    sistema (en Windows, time.monotonic avanza durante la suspensión del equipo; ver doc 13)."""
+    app = create_app(_settings(saltos))
+    for limitador in (app.state.publico.limite_ip, app.state.panel.limite_ip):
+        limitador._reloj = lambda: 1000.0  # noqa: SLF001
+    return app
+
+
 def _cliente(app) -> TestClient:  # noqa: ANN001
     return TestClient(app, raise_server_exceptions=False)
 
@@ -54,7 +63,7 @@ def _settings(saltos: int) -> Settings:
 
 
 def test_encabezado_falsificado_301_peticiones_429() -> None:
-    cliente = _cliente(create_app(_settings(1)))
+    cliente = _cliente(_app(1))
     codigos = [
         cliente.post(
             LOOKUP, json={}, headers={"x-forwarded-for": f"{_falsa()}, {REAL}"}
@@ -69,7 +78,7 @@ def test_encabezado_falsificado_301_peticiones_429() -> None:
 
 
 def test_el_limite_del_login_del_panel_tambien_usa_la_ip_real() -> None:
-    cliente = _cliente(create_app(_settings(1)))
+    cliente = _cliente(_app(1))
     login = "/api/v1/auth/google/login"
     codigos = [
         cliente.get(
@@ -81,7 +90,7 @@ def test_el_limite_del_login_del_panel_tambien_usa_la_ip_real() -> None:
 
 
 def test_sin_proxies_el_encabezado_no_cambia_nada() -> None:
-    cliente = _cliente(create_app(_settings(0)))
+    cliente = _cliente(_app(0))
     codigos = [
         cliente.post(LOOKUP, json={}, headers={"x-forwarded-for": _falsa()}).status_code
         for _ in range(301)
@@ -91,7 +100,7 @@ def test_sin_proxies_el_encabezado_no_cambia_nada() -> None:
 
 def test_demostracion_uvicorn_con_asterisco_es_evadible() -> None:
     """El comportamiento que se corrige: uvicorn confía en la IP de más a la izquierda."""
-    app = ProxyHeadersMiddleware(create_app(_settings(0)), trusted_hosts="*")
+    app = ProxyHeadersMiddleware(_app(0), trusted_hosts="*")
     cliente = _cliente(app)
     codigos = [
         cliente.post(
