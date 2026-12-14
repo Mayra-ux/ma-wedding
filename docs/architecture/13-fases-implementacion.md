@@ -115,6 +115,13 @@ Criterios de I-10 (verificables en local):
   - **Prueba intermitente (abierta):** en la verificación previa al cierre, 1 de 7 corridas completas tuvo una prueba fallida (702 de 703); las 6 siguientes pasaron completas. No se registró qué prueba fue. Desde entonces `tools/check.py` guarda la salida completa de cada corrida en `api/logs/check-AAAAMMDD-HHMMSS.log` (ignorado por git) y pytest nombra cada falla (`-rfE`). Si se repite, se documenta la prueba, el error y la causa. **24 nov 2026:** una corrida que duró 16 h, porque el equipo se suspendió durante la noche, falló en `test_proxy.py::test_encabezado_falsificado_301_peticiones_429` (la petición 301 recibió 400 en vez de 429). Causa: el limitador mide su ventana de 1 h con `time.monotonic()`, que en Windows sigue avanzando durante la suspensión, así que las peticiones anteriores «vencieron». No es un defecto de la API. Corrección: esas pruebas congelan el reloj del limitador. La falla original (corrida de 2.5 min, sin suspensión) sigue sin identificarse.
   - **Decisiones:** ADR 0030. Lo que solo se cumple al desplegar queda en la fase siguiente.
 
+## Audio interactivo · prototipo local (rama `feature/zelda-audio`, ADR 0031)
+- Ningún sonido antes de la primera interacción válida; «un gesto, un sonido»; los especiales no los interrumpe un sonido común; archivo faltante = silencio sin errores.
+- Navi: cada 20 s desde COMENZAR LA AVENTURA (Hey → 150 ms → Listen), sin depender de la actividad ni máximo de avisos; un turno se omite sin acumular con el sonido silenciado, la pestaña oculta, GAME OVER abierto, durante el envío, si ya suena otro efecto o si llega tarde; nunca dos secuencias superpuestas.
+- GAME OVER al enviar con «NO PODRÉ»: REINTENTAR (o Esc) deja el formulario intacto; CONFIRMAR envía todo lo capturado por el flujo existente; un solo envío; si la API falla, el formulario se conserva y se puede reintentar. El sonido de guardado («sí» o «no») suena solo tras el 200.
+- En producción (fuera de localhost): ningún audio, ni control de sonido ni luz de Navi; GAME OVER funciona en silencio y el resto de la página es idéntico píxel a píxel a la versión aprobada.
+- Ningún audio versionado; `invitacion/audio-local/` excluida de git y de Vercel; la CSP solo agrega `'self'` a `connect-src`.
+
 ## Despliegue (fase futura, cuando Mayra lo autorice)
 - Despliegue con la misma imagen en pruebas; Postgres sin acceso público (verificado desde fuera); TLS hacia la DB.
 - Respaldo real a R2 con la regla de ciclo de vida verificada; alerta real de Healthchecks recibida.
