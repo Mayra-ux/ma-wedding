@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6KrHQbg59u3gZyfSDnH4uXehuvbzc36oqtquunOdsRY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src http://localhost:8000; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+ngqwaytvSy153eCrWT//1JYaQCgHTCZpmF+b9V9ab8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' http://localhost:8000; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="api-base" content="http://localhost:8000">
 <meta name="description" content="Mayra &amp; Alejandro · 06.03.2027 · Toda leyenda comienza con una promesa.">
@@ -273,6 +273,25 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
 @keyframes glowpulse{0%,100%{box-shadow:0 0 8px rgba(209,174,102,.5)}50%{box-shadow:0 0 20px rgba(209,174,102,.95)}}
 @keyframes fadeout{0%{opacity:1}100%{opacity:0}}
+/* ADR 0031 · GAME OVER (única excepción de rojo), control de sonido y luz de Navi (solo en local) */
+html.go-abierto{overflow:hidden}
+.go{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:rgba(4,16,12,.95);animation:goIn .8s ease both}
+.go-in{max-width:680px;text-align:center}
+.go h2{font-family:var(--f-display);font-weight:700;letter-spacing:.18em;font-size:clamp(40px,11vw,76px);line-height:1;margin:0;white-space:nowrap;color:#D7261E;text-shadow:0 0 18px rgba(215,38,30,.45);animation:goTitulo 1s .3s ease both}
+.go h2:focus{outline:none}
+.go h2:focus-visible{outline:2px solid var(--oro);outline-offset:8px}
+.go p{font-family:var(--f-body);font-style:italic;font-size:clamp(20px,5vw,24px);color:#E7DFCB;margin:22px 0 30px}
+.go-acc{display:flex;flex-direction:column;gap:14px;align-items:center}
+.go .btn-line{color:#E7DFCB;border-color:#D6CDB6}
+.go .btn-line:hover{background:#E7DFCB;color:var(--bosque)}
+@media(min-width:640px){.go-acc{flex-direction:row;justify-content:center}.go .btn{white-space:nowrap}}
+.snd{position:fixed;right:16px;bottom:16px;z-index:150;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--oro-viejo);background:rgba(251,247,238,.92);color:var(--esmeralda);display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 14px -6px rgba(13,79,61,.4)}
+.snd:focus-visible{outline:2px solid var(--esmeralda);outline-offset:3px}
+.snd .off{display:none}.snd[aria-pressed="true"] .on{display:none}.snd[aria-pressed="true"] .off{display:inline}
+.navi{position:fixed;right:30px;bottom:74px;z-index:150;width:14px;height:14px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#F4FBFF 0 25%,#8FD3FF 45%,rgba(90,170,255,0) 72%);box-shadow:0 0 14px 6px rgba(120,190,255,.55);animation:navi 1.6s ease-in-out infinite}
+@keyframes goIn{from{opacity:0}to{opacity:1}}
+@keyframes goTitulo{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes navi{0%,100%{transform:translate(0,0);box-shadow:0 0 10px 4px rgba(120,190,255,.45)}50%{transform:translate(-3px,-6px);box-shadow:0 0 18px 8px rgba(120,190,255,.7)}}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -579,11 +598,225 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   <div class="date-big" style="font-size:18px;margin-top:6px;animation:none">06 · 03 · 2027</div>
 </footer>
 
+<!-- ADR 0031 · GAME OVER al enviar «NO PODRÉ» (también en producción, sin sonido) -->
+<div class="go" id="game-over" role="dialog" aria-modal="true" aria-labelledby="go-t" aria-describedby="go-d" hidden>
+  <div class="go-in">
+    <h2 id="go-t" tabindex="-1">GAME OVER</h2>
+    <p id="go-d">Esta vez no podrás acompañarnos en la aventura</p>
+    <div class="go-acc">
+      <button type="button" class="btn btn-line" id="go-reintentar">REINTENTAR</button>
+      <button type="button" class="btn btn-gold" id="go-confirmar">CONFIRMAR QUE NO ASISTIRÉ</button>
+    </div>
+  </div>
+</div>
+<!-- ADR 0031 · solo en el prototipo local (localhost): control de sonido y luz de Navi -->
+<button type="button" class="snd" id="snd" aria-pressed="false" aria-label="Silenciar sonido" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+<span class="navi" id="navi" aria-hidden="true" hidden></span>
 
 <script>
 (function(){
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.documentElement.classList.add('js');
+
+  // Audio (ADR 0031): efectos SOLO en el prototipo local (localhost / 127.0.0.1). En producción no
+  // se descarga ningún audio y no aparecen el control de sonido ni la luz de Navi. La lógica no
+  // conoce los archivos: el CATÁLOGO asocia cada evento con uno (cambiar un sonido = una línea).
+  var sonido = (function(){
+    var CATALOGO = {
+      inicio:      {archivo: 'OOT_PressStart.wav',       prioridad: 2},
+      seleccion:   {archivo: 'OOT_MainMenu_Select.wav',  prioridad: 1},
+      cursor:      {archivo: 'OOT_MainMenu_Cursor.wav',  prioridad: 1},
+      cancelar:    {archivo: 'OOT_MainMenu_Cancel.wav',  prioridad: 1},
+      panelAbrir:  {archivo: 'TP_ItemMenu_Open.wav',     prioridad: 1},
+      panelCerrar: {archivo: 'TP_ItemMenu_Close.wav',    prioridad: 1},
+      mapa:        {archivo: 'TP_WorldMap_On.wav',       prioridad: 2},
+      regalos:     {archivo: 'TP_Collections_Open.wav',  prioridad: 2},
+      guardadoSi:  {archivo: 'TP_SaveMenu_Save_Yes.wav', prioridad: 3},
+      guardadoNo:  {archivo: 'OOT_Dialogue_Done.wav',    prioridad: 3},
+      gameOver:    {archivo: '73 Game Over.mp3',         prioridad: 3},
+      naviHey:     {archivo: 'OOT_Navi_Hey4.wav',        prioridad: 0},
+      naviListen:  {archivo: 'OOT_Navi_Listen1.wav',     prioridad: 0}
+    };
+    var CARPETA = 'audio-local/';
+    var NAVI_CADA = 20000, NAVI_PAUSA = 150, NAVI_TOLERANCIA = 1000;
+    var Contexto = window.AudioContext || window.webkitAudioContext;
+    var nada = {tocar: function(){}, detener: function(){}, ocupado: function(){}};
+    if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || !Contexto || !window.fetch) return nada;
+
+    var ctx = null, silencio = false, cargas = {}, actual = null, pendiente = null, turno = 0, enCarga = null;
+    var boton = document.getElementById('snd'), luz = document.getElementById('navi');
+    try { silencio = localStorage.getItem('ma-sonido') === 'off'; } catch (e) {}
+
+    function avisar(id){ try { document.dispatchEvent(new CustomEvent('ma:sonido', {detail: {id: id}})); } catch (e) {} }
+    function cargar(id){
+      if (!cargas[id]) {
+        cargas[id] = fetch(CARPETA + encodeURIComponent(CATALOGO[id].archivo), {cache: 'force-cache'})
+          .then(function(r){ return r.ok ? r.arrayBuffer() : null; })
+          .then(function(datos){
+            if (!datos) return null;
+            return new Promise(function(ok){ ctx.decodeAudioData(datos, ok, function(){ ok(null); }); });
+          })
+          .catch(function(){ return null; }); // archivo faltante o ilegible: silencio (ADR 0031)
+      }
+      return cargas[id];
+    }
+    // Si el contexto se suspende (llamada, pestaña en segundo plano), `onended` puede no llegar:
+    // un sonido deja de contar como «sonando» al pasar su duración (más un margen).
+    function vigente(){
+      if (actual && Date.now() > actual.hasta) { var a = actual; actual = null; if (a.alTerminar) a.alTerminar(false); }
+      return actual;
+    }
+    function parar(){
+      if (!actual) return;
+      var a = actual; actual = null;
+      a.fuente.onended = null;
+      try { a.fuente.stop(); } catch (e) {}
+      if (a.alTerminar) a.alTerminar(false);
+    }
+    // Reproduce `id`. Un sonido de prioridad menor no interrumpe a uno mayor que siga sonando;
+    // `alTerminar(true)` solo si terminó solo (no si se detuvo o no pudo sonar).
+    function reproducir(id, alTerminar){
+      var prioridad = CATALOGO[id].prioridad;
+      if (!ctx || silencio || (enCarga && CATALOGO[enCarga].prioridad > prioridad)) { if (alTerminar) alTerminar(false); return; }
+      var mio = ++turno;
+      enCarga = id;
+      cargar(id).then(function(buffer){
+        if (mio === turno) enCarga = null;
+        if (mio !== turno || silencio || !buffer) { if (alTerminar) alTerminar(false); return; }
+        if (vigente() && actual.prioridad > prioridad) { if (alTerminar) alTerminar(false); return; }
+        parar();
+        if (ctx.state === 'suspended') ctx.resume();
+        var fuente = ctx.createBufferSource();
+        fuente.buffer = buffer;
+        fuente.connect(ctx.destination);
+        var este = {id: id, prioridad: prioridad, fuente: fuente, alTerminar: alTerminar,
+                    hasta: Date.now() + buffer.duration * 1000 + 300};
+        fuente.onended = function(){ if (actual === este) { actual = null; if (alTerminar) alTerminar(true); } };
+        actual = este;
+        fuente.start(0);
+        avisar(id);
+      });
+    }
+    // Un gesto = un sonido: lo que se pida en la misma tarea se resuelve al final, con el de mayor prioridad.
+    function tocar(id){
+      if (!ctx || silencio || !CATALOGO[id]) return;
+      if (!pendiente) setTimeout(function(){ var p = pendiente; pendiente = null; if (p) reproducir(p); }, 0);
+      if (!pendiente || CATALOGO[id].prioridad > CATALOGO[pendiente].prioridad) pendiente = id;
+    }
+    // Detiene `id` si suena, si se está descargando o si está pedido en esta misma tarea.
+    function detener(id){
+      if (pendiente === id) pendiente = null;
+      if (enCarga === id) { enCarga = null; turno++; }
+      if (vigente() && actual.id === id) parar();
+    }
+
+    // ---- Navi: cada 20 s desde «COMENZAR LA AVENTURA» (no depende de la actividad del invitado).
+    // Hey → 150 ms → Listen. En cada turno se omite el aviso (sin acumular) si el sonido está
+    // silenciado, la pestaña oculta, GAME OVER abierto o enviando, ya suena otro efecto o sigue una
+    // secuencia de Navi. Un turno que llega tarde (pestaña dormida) también se omite.
+    var naviInicio = 0, naviTurno = 0, espera = null, secuencia = null, ocupaciones = 0;
+    function cancelarNavi(){
+      if (!secuencia) return;
+      clearTimeout(secuencia.pausa); secuencia.cancelada = true; secuencia = null;
+      if (actual && (actual.id === 'naviHey' || actual.id === 'naviListen')) parar();
+      luz.hidden = true;
+    }
+    function iniciarNavi(){
+      if (naviInicio || !ctx) return;
+      naviInicio = Date.now(); naviTurno = 0;
+      programarNavi();
+    }
+    function programarNavi(){
+      clearTimeout(espera);
+      var cuando = naviInicio + (++naviTurno) * NAVI_CADA;
+      espera = setTimeout(function(){ turnoNavi(cuando); }, Math.max(0, cuando - Date.now()));
+    }
+    function turnoNavi(cuando){
+      espera = null;
+      var tarde = Date.now() - cuando > NAVI_TOLERANCIA;
+      if (!tarde && !silencio && !document.hidden && ocupaciones === 0 && !secuencia && !vigente()) llamarNavi();
+      naviTurno = Math.max(naviTurno, Math.floor((Date.now() - naviInicio) / NAVI_CADA)); // sin acumular
+      programarNavi();
+    }
+    function terminarNavi(s){ if (secuencia === s) { secuencia = null; luz.hidden = true; } }
+    function llamarNavi(){
+      if (ctx.state === 'suspended') ctx.resume(); // recuperación si el navegador suspendió el audio
+      var s = secuencia = {cancelada: false, pausa: null};
+      luz.hidden = false;
+      reproducir('naviHey', function(completo){
+        if (s.cancelada) return;
+        if (!completo) { terminarNavi(s); return; }
+        s.pausa = setTimeout(function(){
+          if (s.cancelada) return;
+          reproducir('naviListen', function(){ terminarNavi(s); });
+        }, NAVI_PAUSA);
+      });
+    }
+    function ocupado(si){
+      ocupaciones = Math.max(0, ocupaciones + (si ? 1 : -1));
+      if (ocupaciones > 0) cancelarNavi(); // GAME OVER o envío: nada de Navi
+    }
+
+    // ---- desbloqueo con la primera interacción válida (antes no suena nada)
+    function desbloquear(){
+      if (!ctx) {
+        try { ctx = new Contexto(); } catch (e) { return; }
+        ['inicio', 'seleccion', 'cancelar'].forEach(cargar); // los más usados, ya en el gesto
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+    }
+    ['pointerdown', 'keydown', 'touchend', 'click'].forEach(function(t){ document.addEventListener(t, desbloquear, true); });
+    document.addEventListener('visibilitychange', function(){
+      if (document.hidden) cancelarNavi(); else if (ctx && ctx.state === 'suspended') ctx.resume();
+    });
+
+    // ---- control de sonido
+    function pintarBoton(){
+      boton.setAttribute('aria-pressed', silencio ? 'true' : 'false');
+      boton.setAttribute('aria-label', silencio ? 'Activar sonido' : 'Silenciar sonido');
+    }
+    boton.addEventListener('click', function(){
+      silencio = !silencio;
+      try { localStorage.setItem('ma-sonido', silencio ? 'off' : 'on'); } catch (e) {}
+      if (silencio) { pendiente = null; cancelarNavi(); parar(); }
+      pintarBoton();
+    });
+    pintarBoton();
+    boton.hidden = false;
+
+    // ---- eventos de las interacciones que ya existen (un solo punto; no toca sus manejadores)
+    var MAPA = [
+      ['#snd', null],
+      ['a.btn[href="#aventura"]', 'inicio'],
+      ['.nav .brand, #rsvp-edit, #go-reintentar', 'cancelar'],
+      ['a[href*="google.com/maps"]', 'mapa'],
+      ['a[href*="mesaderegalos"]', 'regalos'],
+      ['.nav ul a, .cal-btn, #gift-copy, #att-yes, #att-no, #dec, #inc, #rsvp-enviar, #rsvp-reintentar, #go-confirmar', 'seleccion']
+    ];
+    document.addEventListener('click', function(e){
+      var el = e.target && e.target.closest ? e.target : null;
+      if (!el) return;
+      if (el.closest('label[for="att-yes"], label[for="att-no"]')) return; // el clic llega también al radio
+      for (var i = 0; i < MAPA.length; i++) {
+        var hit = el.closest(MAPA[i][0]);
+        if (hit) {
+          if (MAPA[i][1] && !hit.disabled) tocar(MAPA[i][1]);
+          if (MAPA[i][1] === 'inicio') iniciarNavi(); // Navi empieza con COMENZAR LA AVENTURA
+          return;
+        }
+      }
+    });
+    var porTeclado = false;
+    document.addEventListener('keydown', function(e){ porTeclado = e.key === 'Tab'; }, true);
+    document.addEventListener('focusin', function(e){
+      if (porTeclado && e.target.matches && e.target.matches('a[href], button, input, textarea, summary')) tocar('cursor');
+      porTeclado = false;
+    });
+    var aviso = document.getElementById('aviso-privacidad');
+    if (aviso) aviso.addEventListener('toggle', function(){ tocar(aviso.open ? 'panelAbrir' : 'panelCerrar'); });
+
+    return {tocar: tocar, detener: detener, ocupado: ocupado};
+  })();
 
   // Anillo de la portada: marcas geométricas propias
   var g = document.getElementById('ring-marks'), ns='http://www.w3.org/2000/svg';
@@ -750,10 +983,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     form.addEventListener('change', alternar);
     reintentar.addEventListener('click', function(){ if (token) consultar(); });
     $('rsvp-ver-aviso').addEventListener('click', function(){ $('aviso-privacidad').open = true; });
-    form.addEventListener('submit', function(e){
-      e.preventDefault();
+    // Envío (sin cambios de lógica; ADR 0031 solo agrega el sonido tras el 200 y la pausa de Navi).
+    function enviarRespuesta(){
       if (enviando || !token || !datos) return;
-      enviando = true; errorEl.hidden = true;
+      enviando = true; errorEl.hidden = true; sonido.ocupado(true);
       var etiqueta = enviar.textContent;
       enviar.disabled = true; enviar.setAttribute('aria-busy', 'true'); enviar.textContent = 'ENVIANDO…';
       var si = attYes.checked;
@@ -761,16 +994,57 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
         token: token, asiste: si, confirmados: si ? seats : 0,
         alergias: si ? (alergias.value.trim() || null) : null, mensaje: msg.value.trim() || null
       }).then(function(res){
-        if (res.status === 200 && res.json) { datos.respuesta = res.json.respuesta; mostrarExito(res.json.respuesta); }
+        if (res.status === 200 && res.json) {
+          datos.respuesta = res.json.respuesta; mostrarExito(res.json.respuesta);
+          sonido.tocar(res.json.respuesta.asiste ? 'guardadoSi' : 'guardadoNo'); // solo tras el 200
+        }
         else if (res.status === 404 || res.status === 409) { return consultar(); }
         else if (res.status === 422) { return consultar().then(function(){ if (!form.hidden) errorEnvio(T.errorEnvio); }); }
         else if (res.status === 429) { errorEnvio(T.limite); }
         else { errorEnvio(T.errorEnvio); }
       }).then(function(){
         enviando = false; enviar.disabled = false; enviar.removeAttribute('aria-busy'); enviar.textContent = etiqueta;
+        sonido.ocupado(false);
       });
+    }
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      if (enviando || !token || !datos) return;
+      if (attNo.checked) { abrirGameOver(); return; } // «NO PODRÉ» se confirma en GAME OVER (ADR 0031)
+      enviarRespuesta();
     });
     $('rsvp-edit').addEventListener('click', function(){ pintar(); });
+
+    // ---- GAME OVER: REINTENTAR (o Esc) vuelve al formulario intacto; CONFIRMAR envía lo capturado.
+    var go = $('game-over'), goTitulo = $('go-t'), goReintentar = $('go-reintentar'), goConfirmar = $('go-confirmar');
+    function teclasGameOver(e){
+      if (e.key === 'Escape') { e.preventDefault(); cerrarGameOver(true); return; }
+      if (e.key !== 'Tab') return;
+      var primero = goReintentar, ultimo = goConfirmar, activo = document.activeElement;
+      if (e.shiftKey && (activo === primero || activo === goTitulo)) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && activo === ultimo) { e.preventDefault(); primero.focus(); }
+      else if (!go.contains(activo)) { e.preventDefault(); primero.focus(); }
+    }
+    function abrirGameOver(){
+      go.hidden = false; document.documentElement.classList.add('go-abierto');
+      document.addEventListener('keydown', teclasGameOver, true);
+      sonido.ocupado(true); sonido.tocar('gameOver');
+      goTitulo.focus();
+    }
+    function cerrarGameOver(conSonido){
+      if (go.hidden) return;
+      go.hidden = true; document.documentElement.classList.remove('go-abierto');
+      document.removeEventListener('keydown', teclasGameOver, true);
+      sonido.detener('gameOver'); sonido.ocupado(false);
+      if (conSonido) sonido.tocar('cancelar');
+      enviar.focus();
+    }
+    goReintentar.addEventListener('click', function(){ cerrarGameOver(true); });
+    goConfirmar.addEventListener('click', function(){
+      if (enviando) return; // sin envíos duplicados
+      cerrarGameOver(false);
+      enviarRespuesta();
+    });
 
     // Enlace abierto en una pestaña donde la invitación ya estaba cargada (solo cambia el fragmento).
     window.addEventListener('hashchange', function(){

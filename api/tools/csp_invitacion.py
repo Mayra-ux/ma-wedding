@@ -59,7 +59,8 @@ def csp_esperada(html: str) -> str:
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src https://fonts.gstatic.com",
             "img-src 'self' data:",
-            f"connect-src {origen_api(html)}",
+            # 'self': audios del prototipo local (ADR 0031); la API: el RSVP.
+            f"connect-src 'self' {origen_api(html)}",
             "base-uri 'none'",
             "form-action 'none'",
         ]
@@ -80,7 +81,7 @@ def main(argv: list[str]) -> int:
     if "--actualizar" in argv:
         nuevo = _CSP.sub(lambda m: m.group(1) + esperada + m.group(3), html, count=1)
         INDEX.write_bytes(nuevo.encode("utf-8"))  # conserva los fines de línea del archivo
-        print(f"CSP actualizada en {INDEX.name}: connect-src {origen_api(html)}")
+        print(f"CSP actualizada en {INDEX.name}: connect-src 'self' {origen_api(html)}")
         return 0
     if csp_actual(html) != esperada:
         print(
